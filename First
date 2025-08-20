@@ -1,0 +1,104 @@
+import pygame
+import random
+
+# Initialize pygame
+pygame.init()
+
+# Screen dimensions
+WIDTH, HEIGHT = 400, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Simple Car Game")
+
+# Colors
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+CAR_COLOR = (0, 128, 255)
+OBSTACLE_COLOR = (255, 0, 0)
+
+# Car properties
+car_width, car_height = 50, 100
+car_x = WIDTH // 2 - car_width // 2
+car_y = HEIGHT - car_height - 10
+car_speed = 5
+
+# Obstacle properties
+obstacle_width, obstacle_height = 50, 50
+obstacle_speed = 5
+obstacles = []
+
+# Score
+score = 0
+font = pygame.font.SysFont(None, 36)
+
+def draw_car(x, y):
+    pygame.draw.rect(screen, CAR_COLOR, (x, y, car_width, car_height))
+
+def draw_obstacle(obstacle):
+    pygame.draw.rect(screen, OBSTACLE_COLOR, obstacle)
+
+def show_score(score):
+    score_text = font.render(f"Score: {score}", True, BLACK)
+    screen.blit(score_text, (10, 10))
+
+def main():
+    global car_x, score
+    clock = pygame.time.Clock()
+    running = True
+
+    while running:
+        screen.fill(WHITE)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+
+        # Key presses
+        keys = pygame.key.get_pressed()
+        if keys[pygame.K_LEFT] and car_x > 0:
+            car_x -= car_speed
+        if keys[pygame.K_RIGHT] and car_x < WIDTH - car_width:
+            car_x += car_speed
+
+        # Spawn obstacles
+        if random.randint(1, 30) == 1:
+            obstacle_x = random.randint(0, WIDTH - obstacle_width)
+            obstacles.append(pygame.Rect(obstacle_x, 0, obstacle_width, obstacle_height))
+
+        # Move obstacles
+        for obstacle in obstacles:
+            obstacle.y += obstacle_speed
+
+        # Remove obstacles that are off screen and increment score
+        new_obstacles = []
+        for obstacle in obstacles:
+            if obstacle.y > HEIGHT:
+                score += 1
+            else:
+                new_obstacles.append(obstacle)
+        obstacles[:] = new_obstacles
+
+        # Collision detection
+        car_rect = pygame.Rect(car_x, car_y, car_width, car_height)
+        for obstacle in obstacles:
+            if car_rect.colliderect(obstacle):
+                running = False  # End game on collision
+
+        # Draw
+        draw_car(car_x, car_y)
+        for obstacle in obstacles:
+            draw_obstacle(obstacle)
+        show_score(score)
+
+        pygame.display.flip()
+        clock.tick(60)
+
+    # Game over screen
+    screen.fill(WHITE)
+    end_text = font.render(f"Game Over! Final Score: {score}", True, BLACK)
+    screen.blit(end_text, (WIDTH // 2 - end_text.get_width() // 2, HEIGHT // 2))
+    pygame.display.flip()
+    pygame.time.wait(2000)
+    pygame.quit()
+
+if __name__ == "__main__":
+    main()
